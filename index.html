@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Life Manager - マルチカレンダー対応</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8B5CF6;
+            --secondary: #EC4899;
+            --accent: #06B6D4;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --bg-light: #F9FAFB;
+            --bg-white: #FFFFFF;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --google: #4285F4;
+            --apple: #555555;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #F3E8FF 0%, #FCE7F3 50%, #E0F2FE 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--bg-white);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+
+        .card h2 .icon {
+            font-size: 1.5rem;
+        }
+
+        /* Calendar Sources */
+        .calendar-sources {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .calendar-source {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-source:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .calendar-source.google {
+            border-color: var(--google);
+            background: linear-gradient(135deg, rgba(66, 133, 244, 0.05), rgba(66, 133, 244, 0.02));
+        }
+
+        .calendar-source.apple {
+            border-color: var(--apple);
+            background: linear-gradient(135deg, rgba(85, 85, 85, 0.05), rgba(85, 85, 85, 0.02));
+        }
+
+        .calendar-source h3 {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .calendar-source input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .calendar-source button {
+            width: 100%;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-source.google button {
+            background: var(--google);
+            color: white;
+        }
+
+        .calendar-source.google button:hover {
+            background: #3367D6;
+            transform: scale(1.02);
+        }
+
+        .calendar-source.apple button {
+            background: var(--apple);
+            color: white;
+        }
+
+        .calendar-source.apple button:hover {
+            background: #444;
+            transform: scale(1.02);
+        }
+
+        .calendar-source.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
+            border-color: var(--success);
+        }
+
+        .calendar-source.active::after {
+            content: '✓ 接続済み';
+            display: block;
+            color: var(--success);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* Input Groups */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Timeline */
+        .timeline {
+            margin-top: 20px;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        .timeline-item.google {
+            border-left-color: var(--google);
+        }
+
+        .timeline-item.apple {
+            border-left-color: var(--apple);
+        }
+
+        .timeline-item.local {
+            border-left-color: var(--success);
+        }
+
+        .timeline-time {
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 80px;
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-content h4 {
+            margin-bottom: 5px;
+            color: var(--text-primary);
+        }
+
+        .timeline-content p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .timeline-source {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 6px;
+            margin-top: 5px;
+        }
+
+        /* Todo List */
+        .todo-list {
+            margin-top: 20px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
+            border-radius: 10px;
+            margin-bottom: 10px;
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .todo-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--success);
+        }
+
+        .todo-text {
+            flex: 1;
+            color: var(--text-primary);
+        }
+
+        .todo-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .todo-delete:hover {
+            background: #DC2626;
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* Chat */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3));
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-message {
+            display: flex;
+            gap: 10px;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+
+        .chat-message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+        }
+
+        .chat-message.assistant .chat-message-content {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .chat-message.user .chat-message-content {
+            background: var(--bg-light);
+            color: var(--text-primary);
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-white);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        .chat-input-area button {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input-area button:hover {
+            background: #7C3AED;
+            transform: scale(1.05);
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Export Buttons */
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .export-buttons button {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .export-buttons button:hover {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.1));
+        }
+
+        /* Status Indicators */
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.connected {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.disconnected {
+            background: var(--danger);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .help-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-badge.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status-badge.inactive {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>✨ AI Life Manager</h1>
+            <p>カレンダーとAIが寄り添う、あなただけの賢くて可愛い「生活管理OS」</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Left Column -->
+            <div>
+                <!-- Calendar Sources -->
+                <div class="card">
+                    <h2><span class="icon">📅</span>カレンダー設定</h2>
+                    
+                    <div class="calendar-sources">
+                        <!-- Google Calendar -->
+                        <div class="calendar-source google" id="googleSource">
+                            <h3>🔵 Google Calendar</h3>
+                            <input type="text" id="googleCalendarId" placeholder="カレンダーID" class="help-text">
+                            <div class="help-text">※ Google Calendar IDを入力してください</div>
+                            <button onclick="connectGoogleCalendar()">接続</button>
+                            <span id="googleStatus" class="status-badge inactive">未接続</span>
+                        </div>
+
+                        <!-- Apple Calendar -->
+                        <div class="calendar-source apple" id="appleSource">
+                            <h3>🍎 Apple Calendar</h3>
+                            <input type="text" id="appleCalendarUrl" placeholder="iCal URL" class="help-text">
+                            <div class="help-text">※ iCloudカレンダーのURLを入力</div>
+                            <button onclick="connectAppleCalendar()">接続</button>
+                            <span id="appleStatus" class="status-badge inactive">未接続</span>
+                        </div>
+                    </div>
+
+                    <!-- API Key -->
+                    <div class="input-group" style="margin-top: 20px;">
+                        <label>🔑 Gemini APIキー（オプション）</label>
+                        <input type="password" id="apiKey" placeholder="Gemini APIキーを入力">
+                        <button class="btn btn-primary" onclick="saveApiKey()" style="width: 100%; margin-top: 10px;">保存</button>
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <div class="card" style="margin-top: 30px;">
+                    <h2><span class="icon">⏰</span>今日のタイムライン</h2>
+                    <div id="timeline" class="timeline">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📅</div>
+                            <p>カレンダーを接続するとタイムラインが表示されます</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div>
+                <!-- Todo List -->
+                <div class="card">
+                    <h2><span class="icon">✅</span>ToDoリスト</h2>
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <input type="text" id="todoInput" placeholder="新しいToDoを追加" style="flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 10px;">
+                        <button class="btn btn-primary" onclick="addTodo()">+</button>
+                    </div>
+                    <div id="todoList" class="todo-list">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">✓</div>
+                            <p>ToDoはまだありません</p>
+                        </div>
+                    </div>
+                    <div class="export-buttons">
+                        <button onclick="exportToGoogleCalendar()">📅 Google Calendar</button>
+                        <button onclick="exportToIcal()">⬇️ iCal</button>
+                    </div>
+                </div>
+
+                <!-- Chat -->
+                <div class="card" style="margin-top: 30px; padding: 0; display: flex; flex-direction: column;">
+                    <div style="padding: 25px; padding-bottom: 0;">
+                        <h2><span class="icon">💬</span>AI秘書チャット</h2>
+                    </div>
+                    <div class="chat-container">
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="chat-message assistant">
+                                <div class="chat-message-content">🤖 AI秘書があなたをお手伝いします！</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="chatInput" placeholder="AI秘書に話しかける..." onkeypress="if(event.key==='Enter') sendMessage()">
+                            <button onclick="sendMessage()">送信</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>✨ AI Life Manager - あなたの生活を、もっと素敵に ✨</p>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            todos: [],
+            events: [],
+            googleConnected: false,
+            appleConnected: false,
+            apiKey: localStorage.getItem('geminiApiKey') || '',
+            chatHistory: []
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTodos();
+            if (state.apiKey) {
+                document.getElementById('apiKey').value = '••••••••';
+            }
+        });
+
+        // ==================== Calendar Functions ====================
+
+        // Google Calendar Connection
+        async function connectGoogleCalendar() {
+            const calendarId = document.getElementById('googleCalendarId').value.trim();
+            if (!calendarId) {
+                alert('Google Calendar IDを入力してください');
+                return;
+            }
+
+            try {
+                // Simulate Google Calendar API call
+                // In production, use Google Calendar API
+                state.googleConnected = true;
+                document.getElementById('googleSource').classList.add('active');
+                document.getElementById('googleStatus').textContent = '接続済み';
+                document.getElementById('googleStatus').classList.remove('inactive');
+                document.getElementById('googleStatus').classList.add('active');
+                
+                // Add sample events for demo
+                const today = new Date();
+                state.events.push({
+                    id: 'google_1',
+                    title: 'チームミーティング',
+                    start: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 10, 0),
+                    end: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 11, 0),
+                    source: 'Google Calendar',
+                    type: 'google'
+                });
+                state.events.push({
+                    id: 'google_2',
+                    title: 'ランチ',
+                    start: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0),
+                    end: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 13, 0),
+                    source: 'Google Calendar',
+                    type: 'google'
+                });
+
+                updateTimeline();
+                alert('Google Calendarに接続しました！');
+            } catch (error) {
+                console.error('Google Calendar接続エラー:', error);
+                alert('Google Calendarの接続に失敗しました');
+            }
+        }
+
+        // Apple Calendar Connection
+        async function connectAppleCalendar() {
+            const calendarUrl = document.getElementById('appleCalendarUrl').value.trim();
+            if (!calendarUrl) {
+                alert('iCloudカレンダーのURLを入力してください');
+                return;
+            }
+
+            try {
+                // Fetch and parse iCal file
+                const response = await fetch(calendarUrl);
+                const icalText = await response.text();
+                
+                // Parse iCal events
+                const events = parseIcal(icalText);
+                
+                state.appleConnected = true;
+                document.getElementById('appleSource').classList.add('active');
+                document.getElementById('appleStatus').textContent = '接続済み';
+                document.getElementById('appleStatus').classList.remove('inactive');
+                document.getElementById('appleStatus').classList.add('active');
+                
+                // Add parsed events
+                state.events.push(...events.map(e => ({
+                    ...e,
+                    source: 'Apple Calendar',
+                    type: 'apple'
+                })));
+
+                updateTimeline();
+                alert(`Apple Calendarから${events.length}件の予定を読み込みました！`);
+            } catch (error) {
+                console.error('Apple Calendar接続エラー:', error);
+                alert('Apple Calendarの接続に失敗しました。URLを確認してください。');
+            }
+        }
+
+        // iCal Parser
+        function parseIcal(icalText) {
+            const events = [];
+            const lines = icalText.split('\n');
+            let currentEvent = null;
+
+            for (let line of lines) {
+                line = line.trim();
+                
+                if (line === 'BEGIN:VEVENT') {
+                    currentEvent = {};
+                } else if (line === 'END:VEVENT' && currentEvent) {
+                    if (currentEvent.summary && currentEvent.dtstart) {
+                        events.push({
+                            id: currentEvent.uid || Math.random().toString(),
+                            title: currentEvent.summary,
+                            start: parseIcalDate(currentEvent.dtstart),
+                            end: currentEvent.dtend ? parseIcalDate(currentEvent.dtend) : new Date(parseIcalDate(currentEvent.dtstart).getTime() + 3600000),
+                            description: currentEvent.description || ''
+                        });
+                    }
+                    currentEvent = null;
+                } else if (currentEvent) {
+                    if (line.startsWith('SUMMARY:')) {
+                        currentEvent.summary = line.substring(8);
+                    } else if (line.startsWith('DTSTART')) {
+                        const parts = line.split(':');
+                        currentEvent.dtstart = parts[1];
+                    } else if (line.startsWith('DTEND')) {
+                        const parts = line.split(':');
+                        currentEvent.dtend = parts[1];
+                    } else if (line.startsWith('UID:')) {
+                        currentEvent.uid = line.substring(4);
+                    } else if (line.startsWith('DESCRIPTION:')) {
+                        currentEvent.description = line.substring(12);
+                    }
+                }
+            }
+
+            return events;
+        }
+
+        // Parse iCal date format
+        function parseIcalDate(dateStr) {
+            if (!dateStr) return new Date();
+            
+            // Format: 20240616T100000Z or 20240616
+            const year = parseInt(dateStr.substring(0, 4));
+            const month = parseInt(dateStr.substring(4, 6)) - 1;
+            const day = parseInt(dateStr.substring(6, 8));
+            const hour = dateStr.length > 8 ? parseInt(dateStr.substring(9, 11)) : 0;
+            const minute = dateStr.length > 8 ? parseInt(dateStr.substring(11, 13)) : 0;
+
+            return new Date(year, month, day, hour, minute);
+        }
+
+        // ==================== Timeline ====================
+
+        function updateTimeline() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+
+            // Filter today's events
+            const todayEvents = state.events.filter(e => {
+                const eventDate = new Date(e.start);
+                eventDate.setHours(0, 0, 0, 0);
+                return eventDate.getTime() === today.getTime();
+            }).sort((a, b) => a.start - b.start);
+
+            const timelineDiv = document.getElementById('timeline');
+            
+            if (todayEvents.length === 0) {
+                timelineDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📅</div>
+                        <p>今日の予定はありません</p>
+                    </div>
+                `;
+                return;
+            }
+
+            timelineDiv.innerHTML = todayEvents.map(event => `
+                <div class="timeline-item ${event.type}">
+                    <div class="timeline-time">${formatTime(event.start)}</div>
+                    <div class="timeline-content">
+                        <h4>${event.title}</h4>
+                        <p>${formatTime(event.start)} - ${formatTime(event.end)}</p>
+                        <span class="timeline-source">${event.source}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function formatTime(date) {
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        // ==================== Todo Functions ====================
+
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+
+            if (!text) {
+                alert('ToDoを入力してください');
+                return;
+            }
+
+            const todo = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date()
+            };
+
+            state.todos.push(todo);
+            saveTodos();
+            input.value = '';
+            renderTodos();
+        }
+
+        function toggleTodo(id) {
+            const todo = state.todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        function deleteTodo(id) {
+            state.todos = state.todos.filter(t => t.id !== id);
+            saveTodos();
+            renderTodos();
+        }
+
+        function renderTodos() {
+            const todoList = document.getElementById('todoList');
+
+            if (state.todos.length === 0) {
+                todoList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✓</div>
+                        <p>ToDoはまだありません</p>
+                    </div>
+                `;
+                return;
+            }
+
+            todoList.innerHTML = state.todos.map(todo => `
+                <div class="todo-item ${todo.completed ? 'completed' : ''}">
+                    <input type="checkbox" class="todo-checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleTodo(${todo.id})">
+                    <span class="todo-text">${escapeHtml(todo.text)}</span>
+                    <button class="todo-delete" onclick="deleteTodo(${todo.id})">削除</button>
+                </div>
+            `).join('');
+        }
+
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(state.todos));
+        }
+
+        function loadTodos() {
+            const saved = localStorage.getItem('todos');
+            if (saved) {
+                state.todos = JSON.parse(saved);
+                renderTodos();
+            }
+        }
+
+        // ==================== Chat Functions ====================
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Add user message
+            state.chatHistory.push({ role: 'user', content: message });
+            renderChat();
+            input.value = '';
+
+            // Simulate AI response
+            setTimeout(() => {
+                let response = generateAiResponse(message);
+                state.chatHistory.push({ role: 'assistant', content: response });
+                renderChat();
+            }, 500);
+        }
+
+        function generateAiResponse(userMessage) {
+            const responses = {
+                '予定': `今日の予定は${state.events.length}件あります。タイムラインをご確認ください！`,
+                'todo': `現在${state.todos.filter(t => !t.completed).length}件のToDoが残っています。頑張ってください！`,
+                '時間': `現在${new Date().toLocaleTimeString('ja-JP')}です。`,
+                'こんにちは': 'こんにちは！今日も一日頑張りましょう！😊',
+                'ありがとう': 'こちらこそ、いつもご利用ありがとうございます！',
+                'おはよう': 'おはようございます！今日も素敵な一日になるといいですね！',
+                'おやすみ': 'おやすみなさい。明日も頑張りましょう！💤'
+            };
+
+            for (let key in responses) {
+                if (userMessage.includes(key)) {
+                    return responses[key];
+                }
+            }
+
+            return `「${userMessage}」ですね。承知いたしました！何かお手伝いできることがあれば、いつでもお聞きください。`;
+        }
+
+        function renderChat() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = state.chatHistory.map(msg => `
+                <div class="chat-message ${msg.role}">
+                    <div class="chat-message-content">${escapeHtml(msg.content)}</div>
+                </div>
+            `).join('');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // ==================== Export Functions ====================
+
+        function exportToGoogleCalendar() {
+            if (state.todos.length === 0) {
+                alert('エクスポートするToDoがありません');
+                return;
+            }
+
+            const url = 'https://calendar.google.com/calendar/u/0/r';
+            alert('Google Calendarを開きます。手動でToDoを追加してください。');
+            window.open(url, '_blank');
+        }
+
+        function exportToIcal() {
+            if (state.todos.length === 0) {
+                alert('エクスポートするToDoがありません');
+                return;
+            }
+
+            let icalContent = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//AI Life Manager//EN
+CALSCALE:GREGORIAN
+`;
+
+            state.todos.forEach((todo, index) => {
+                const date = new Date();
+                const dateStr = date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                
+                icalContent += `BEGIN:VEVENT
+UID:todo_${todo.id}@ailifemgr
+DTSTAMP:${dateStr}
+DTSTART:${dateStr}
+SUMMARY:${todo.text}
+STATUS:${todo.completed ? 'COMPLETED' : 'NEEDS-ACTION'}
+END:VEVENT
+`;
+            });
+
+            icalContent += `END:VCALENDAR`;
+
+            // Download file
+            const blob = new Blob([icalContent], { type: 'text/calendar' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'todos.ics';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert('ToDoをiCal形式でダウンロードしました！');
+        }
+
+        // ==================== API Key Functions ====================
+
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                alert('APIキーを入力してください');
+                return;
+            }
+
+            localStorage.setItem('geminiApiKey', apiKey);
+            state.apiKey = apiKey;
+            document.getElementById('apiKey').value = '••••••••';
+            alert('APIキーを保存しました！');
+        }
+
+        // ==================== Utility Functions ====================
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
